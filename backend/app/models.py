@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Boolean
-from database import Base
+from backend.app.database import Base
 # from app.database import Base
 
 

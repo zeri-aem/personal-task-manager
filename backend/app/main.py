@@ -7,9 +7,9 @@ import logging
 # from app.models import Task
 # from app.schemas import TaskCreate, TaskResponse, TaskUpdate
 
-from database import get_db
-from models import Task
-from schemas import TaskCreate, TaskResponse, TaskUpdate
+from backend.app.database import get_db
+from backend.app.models import Task
+from backend.app.schemas import TaskCreate, TaskResponse, TaskUpdate
 
 # For logging (backend errors)
 logger = logging.getLogger(__name__)
