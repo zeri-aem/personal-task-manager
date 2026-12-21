@@ -5,14 +5,14 @@ from pydantic import BaseModel, Field, ConfigDict
 # since there is id, the whole request will be rejected
 
 
-# CREATE
+# CREATE [incoming]
 class TaskCreate(BaseModel):
   model_config = ConfigDict(extra="forbid")
 
   title: str = Field(min_length=1, max_length=100)
   description: str | None = None
 
-# UPDATE
+# UPDATE [incoming]
 class TaskUpdate(BaseModel):
   model_config = ConfigDict(extra="forbid")
   
@@ -25,7 +25,7 @@ class TaskUpdate(BaseModel):
   is_completed: bool | None = None
 
 
-# RESPONSE
+# RESPONSE [outgoing][response]
 class TaskResponse(BaseModel): 
   # for the future: to make sure that object defined (class)
   # with fields can be accepted by TaskResponse [database]
