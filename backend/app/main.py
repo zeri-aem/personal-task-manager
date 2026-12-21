@@ -1,43 +1,70 @@
-from fastapi import FastAPI, HTTPException, Response, status
+from fastapi import FastAPI, HTTPException, Response, status, Depends
+from sqlalchemy.orm import Session
+
+# from app.database import get_db
+# from app.models import Task
+# from app.schemas import TaskCreate, TaskResponse, TaskUpdate
+
+from database import get_db
+from models import Task
 from schemas import TaskCreate, TaskResponse, TaskUpdate
 
 
 app = FastAPI()
 
 # Temporary in-memory storage
-tasks: list[TaskResponse] = []
-next_id = 1
+# tasks: list[TaskResponse] = []
+# next_id = 1
 
 # READ
 @app.get("/tasks/{task_id}", response_model=TaskResponse)
-def get_task(task_id: int):
-  for task in tasks:
-    if task.id == task_id:
-      return task
+def get_task(task_id: int, db: Session = Depends(get_db)):
+  # for task in tasks:
+  #   if task.id == task_id:
+  #     return task
 
-  raise HTTPException(status_code=404, detail="Task not found")
+  task = db.query(Task).filter(Task.id == task_id).first()
+
+  if not task:
+    raise HTTPException(status_code=404, detail="Task not found")
+
+  return task
 
 # READ ALL
 @app.get("/tasks", response_model=list[TaskResponse])
-def get_tasks():
+def get_tasks(db: Session = Depends(get_db)):
+  # return tasks
+
+  tasks = db.query(Task).all()
+
   return tasks
   
   # return {"message": "Getting all tasks"}
 
 # CREATE
 @app.post("/tasks", response_model=TaskResponse, status_code=201)
-def create_task(task: TaskCreate):
-  global next_id
+def create_task(task: TaskCreate, db: Session = Depends(get_db)):
+  # global next_id
 
-  new_task = TaskResponse(
-    id=next_id,
+  # new_task = TaskResponse(
+  #   # id=next_id,
+  #   title=task.title,
+  #   description=task.description,
+  #   is_completed=False
+  # )
+
+  new_task = Task(
     title=task.title,
     description=task.description,
     is_completed=False
   )
 
-  tasks.append(new_task)
-  next_id += 1
+  # tasks.append(new_task)
+  # next_id += 1
+
+  db.add(new_task)
+  db.commit()
+  db.refresh(new_task)
 
   return new_task
 
@@ -45,42 +72,75 @@ def create_task(task: TaskCreate):
 
 # UPDATE
 @app.patch("/tasks/{task_id}", response_model=TaskResponse)
-def update_task(task_id: int, task_update: TaskUpdate):
+def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get_db)):
   # Find the task
-  for index, existing_task in enumerate(tasks):
-    if existing_task.id == task_id:
+  # for index, existing_task in enumerate(tasks):
+  #   if existing_task.id == task_id:
 
-      # Get only the fields provided by the Client
-      update_data = task_update.model_dump(exclude_unset=True)
+  #     # Get only the fields provided by the Client
+  #     update_data = task_update.model_dump(exclude_unset=True)
 
-      # Merging data
-      merged_data = {
-        **existing_task.model_dump(),
-        **update_data
-      }
+  #     # Merging data
+  #     merged_data = {
+  #       **existing_task.model_dump(),
+  #       **update_data
+  #     }
 
-      # Merge existing data with updated data
-      updated_task = TaskResponse.model_validate(merged_data)
+  #     # Merge existing data with updated data
+  #     updated_task = TaskResponse.model_validate(merged_data)
 
-      # Replace the old task
-      tasks[index] = updated_task
+  #     # Replace the old task
+  #     tasks[index] = updated_task
 
-      return updated_task
+  #     return updated_task
 
-  raise HTTPException(status_code=404, detail="Task not found")
+  # raise HTTPException(status_code=404, detail="Task not found")
 
   # return {"message": f"Updating task {task_id}"}
 
+  # Find the existing task from the database
+  # Filter the task with task_id with first()
+  # Get update_data from the request
+  # Create a merged data: merging existing task and update_data
+
+  existing_task = db.query(Task).filter(Task.id == task_id).first()
+
+  if not existing_task:
+    raise HTTPException(status_code=404, detail="Task not found")
+
+  # Get only the fields provided by the Client
+  update_data = task_update.model_dump(exclude_unset=True)
+
+  # Update the existing_task directly
+  for key, value in update_data.items():
+    setattr(existing_task, key, value)
+
+  db.commit()
+  db.refresh(existing_task)
+
+  return existing_task
+  
+
 # DELETE
 @app.delete("/tasks/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_task(task_id: int):
+def delete_task(task_id: int, db: Session = Depends(get_db)):
 
-  for task in tasks:
-    if task.id == task_id:
-      tasks.remove(task)
+  # for task in tasks:
+  #   if task.id == task_id:
+  #     tasks.remove(task)
 
-      return Response(status_code=status.HTTP_204_NO_CONTENT)
+  #     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-  raise HTTPException(status_code=404, detail="Task not found")
+  # raise HTTPException(status_code=404, detail="Task not found")
+
+  task = db.query(Task).filter(Task.id == task_id).first()
+
+  if not task:
+    raise HTTPException(status_code=404, detail="Task not found")
+
+  db.delete(task)
+  db.commit()
+
+  return Response(status_code=status.HTTP_204_NO_CONTENT)
 
   # return {"message": f"Deleting task {task_id}"}
