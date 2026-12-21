@@ -5,3 +5,5 @@ sqlalchemy
 python-dotenv
 alembic
 psycopg[binary]
+pytest 
+httpx
