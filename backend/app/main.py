@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException, Response, status, Depends
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+import logging
 
 # from app.database import get_db
 # from app.models import Task
@@ -8,6 +10,9 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import Task
 from schemas import TaskCreate, TaskResponse, TaskUpdate
+
+# For logging (backend errors)
+logger = logging.getLogger(__name__)
 
 
 app = FastAPI()
@@ -23,21 +28,38 @@ def get_task(task_id: int, db: Session = Depends(get_db)):
   #   if task.id == task_id:
   #     return task
 
-  task = db.query(Task).filter(Task.id == task_id).first()
-
-  if not task:
-    raise HTTPException(status_code=404, detail="Task not found")
-
-  return task
+  try:
+    task = db.query(Task).filter(Task.id == task_id).first()
+    
+    if not task:
+      raise HTTPException(status_code=404, detail="Task not found")
+    
+    return task
+  except SQLAlchemyError:
+    logger.exception("Database error while retrieving the task")
+    
+    raise HTTPException(
+      status_code=500,
+      detail="Database operation failed"
+    )
+    
 
 # READ ALL
 @app.get("/tasks", response_model=list[TaskResponse])
 def get_tasks(db: Session = Depends(get_db)):
   # return tasks
 
-  tasks = db.query(Task).all()
+  try:
+    tasks = db.query(Task).all()
+    
+    return tasks
+  except SQLAlchemyError:
+    logger.exception("Database error while retrieving the task")
 
-  return tasks
+    raise HTTPException(
+      status_code=500,
+      detail="Database operation failed"
+    )
   
   # return {"message": "Getting all tasks"}
 
@@ -62,11 +84,30 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db)):
   # tasks.append(new_task)
   # next_id += 1
 
-  db.add(new_task)
-  db.commit()
-  db.refresh(new_task)
+  try:
+    db.add(new_task)
+    db.commit()
+    db.refresh(new_task)
+  
+    return new_task
+  except IntegrityError:
+    db.rollback()
 
-  return new_task
+    logger.exception("Input from frontend violated constraint of the database")
+
+    raise HTTPException(
+      status_code=409,
+      detail="A database constraint was violated"
+    )
+  except SQLAlchemyError:
+    db.rollback()
+
+    logger.exception("Database error while creating the task")
+
+    raise HTTPException(
+      status_code=500,
+      detail="Database operation failed"
+    )
 
   # return {"message": "Creating a task"}
 
@@ -103,22 +144,41 @@ def update_task(task_id: int, task_update: TaskUpdate, db: Session = Depends(get
   # Get update_data from the request
   # Create a merged data: merging existing task and update_data
 
-  existing_task = db.query(Task).filter(Task.id == task_id).first()
+  try:
+    existing_task = db.query(Task).filter(Task.id == task_id).first()
 
-  if not existing_task:
-    raise HTTPException(status_code=404, detail="Task not found")
+    if not existing_task:
+      raise HTTPException(status_code=404, detail="Task not found")
 
-  # Get only the fields provided by the Client
-  update_data = task_update.model_dump(exclude_unset=True)
+    # Get only the fields provided by the Client
+    update_data = task_update.model_dump(exclude_unset=True)
 
-  # Update the existing_task directly
-  for key, value in update_data.items():
-    setattr(existing_task, key, value)
+    # Update the existing_task directly
+    for key, value in update_data.items():
+      setattr(existing_task, key, value)
 
-  db.commit()
-  db.refresh(existing_task)
+    db.commit()
+    db.refresh(existing_task)
 
-  return existing_task
+    return existing_task
+  except IntegrityError:
+    db.rollback()
+
+    logger.exception("Input violated constraint of the database")
+
+    raise HTTPException(
+      status_code=409,
+      detail="A database constraint was violated"
+    )
+  except SQLAlchemyError:
+    db.rollback()
+
+    logger.exception("Database operation failed")
+
+    raise HTTPException(
+      status_code=500,
+      detail="Database operation failed"
+    )
   
 
 # DELETE
@@ -133,14 +193,22 @@ def delete_task(task_id: int, db: Session = Depends(get_db)):
 
   # raise HTTPException(status_code=404, detail="Task not found")
 
-  task = db.query(Task).filter(Task.id == task_id).first()
+  try:
+    task = db.query(Task).filter(Task.id == task_id).first()
+  
+    if not task:
+      raise HTTPException(status_code=404, detail="Task not found")
+  
+    db.delete(task)
+    db.commit()
+  
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+  except SQLAlchemyError:
+    db.rollback()
 
-  if not task:
-    raise HTTPException(status_code=404, detail="Task not found")
-
-  db.delete(task)
-  db.commit()
-
-  return Response(status_code=status.HTTP_204_NO_CONTENT)
+    raise HTTPException(
+      status_code=500,
+      detail="Database operation failed"
+    )
 
   # return {"message": f"Deleting task {task_id}"}
