@@ -14,7 +14,7 @@ from schemas import TaskCreate, TaskResponse, TaskUpdate
 # For logging (backend errors)
 logger = logging.getLogger(__name__)
 
-
+# Initializing FastAPI
 app = FastAPI()
 
 # Temporary in-memory storage
