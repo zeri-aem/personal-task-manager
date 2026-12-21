@@ -25,11 +25,12 @@ engine = create_engine(DATABASE_URL)
 
 SessionLocal = sessionmaker(
   # autocommit=False, deprecated: this is automatic in modern
-  autoflush=False,
+  autoflush=False, # does not automatically send pending changes 
   bind=engine
 )
 
 # add() - put SQL statement on stage
+# query().filter().first() - query using the Task model, filter and first match
 # flush() - sends the SQL statement pending to the database
 # commit() - finalize the transaction
 # rollback() - withdraw the transaction
