@@ -1,1 +1,8 @@
+**Initialization** [backend folder]
 alembic init alembic
+
+**Generate migration**
+alembic revision --autogenerate -m "Create tasks table"
+
+**Apply**
+alembic upgrade head
