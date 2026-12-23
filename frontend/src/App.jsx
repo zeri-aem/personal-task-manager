@@ -11,7 +11,7 @@ function App() {
   // const [count, setCount] = useState(0)
 
   return (
-    <main>
+    <main className="flex flex-col items-center pt-12 min-h-screen">
       <Title />
       <TaskCreator />
       <TaskList />

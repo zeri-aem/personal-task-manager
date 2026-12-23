@@ -1,1 +1,3 @@
 tailwindcss @tailwindcss/vite
+lucide-react
+axios
