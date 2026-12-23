@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException, Response, status, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 import logging
@@ -16,6 +17,17 @@ logger = logging.getLogger(__name__)
 
 # Initializing FastAPI
 app = FastAPI()
+
+# Configuring CORS (This will let the frontend communicate with the backend)
+app.add_middleware(
+  CORSMiddleware,
+  allow_origins=[
+    "http://localhost:5173",
+  ],
+  allow_credentials=True,
+  allow_methods=["*"],
+  allow_headers=["*"]
+)
 
 # Temporary in-memory storage
 # tasks: list[TaskResponse] = []
