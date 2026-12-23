@@ -6,7 +6,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.app.main import app
-from backend.app.database import Base, get_db
+from backend.app.models import Base
+from backend.app.database import get_db
 
 # Create a separate in-memory SQLite database for testing
 SQLALCHEMY_DATABASE_URL = "sqlite://"
