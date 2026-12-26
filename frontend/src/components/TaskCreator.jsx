@@ -20,7 +20,7 @@ const TaskCreator = () => {
 
       console.log(response.data);
     } catch (error) {
-      console.error(error);
+      console.error("The error is: " + error);
     } finally {
       setTitle("");
       setDescription("");
@@ -28,28 +28,25 @@ const TaskCreator = () => {
   };
 
   return (
-    <>
-      <h1>Task Creator</h1>
-      <form onSubmit={handleSubmit}>
-        <div className="flex flex-row gap-5 bg-amber-800">
-          <input
-            type="text"
-            className="rounded"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-          <input
-            type="text"
-            className="rounded"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <button type="submit" className="rounded">
-            <Plus size={20} />
-          </button>
-        </div>
-      </form>
-    </>
+    <form onSubmit={handleSubmit}>
+      <div className="flex flex-row gap-5 bg-amber-800">
+        <input
+          type="text"
+          className="rounded"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <input
+          type="text"
+          className="rounded"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+        <button type="submit" className="rounded">
+          <Plus size={20} />
+        </button>
+      </div>
+    </form>
   );
 };
 
