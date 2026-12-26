@@ -12,9 +12,11 @@ function App() {
 
   return (
     <main className="flex flex-col items-center pt-12 min-h-screen">
-      <Title />
-      <TaskCreator />
-      <TaskList />
+      <div className="flex flex-col w-full max-w-2xl gap-6">
+        <Title />
+        <TaskCreator />
+        <TaskList />
+      </div>
     </main>
   );
 }
